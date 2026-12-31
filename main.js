@@ -7,12 +7,19 @@ const layoutGrid=$('layoutGrid');
 const controls=['columns','gap','radius','bg','tileSize'];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-function createTrashIcon(){
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 24 24');
-  svg.setAttribute('aria-hidden','true');
-  svg.innerHTML='<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>';
-  return svg;
+function positionTileMenu(menu){
+  const trigger=menu.querySelector('.menu-trigger');
+  const panel=menu.querySelector('.tile-menu-items');
+  if(!trigger||!panel)return;
+  const triggerRect=trigger.getBoundingClientRect();
+  const panelRect=panel.getBoundingClientRect();
+  const left=clamp(triggerRect.left,8,Math.max(8,window.innerWidth-panelRect.width-8));
+  let top=triggerRect.bottom+4;
+  if(top+panelRect.height>window.innerHeight-8){
+    top=Math.max(8,triggerRect.top-panelRect.height-4);
+  }
+  panel.style.left=left+'px';
+  panel.style.top=top+'px';
 }
 
 function computeCropRect(naturalWidth,naturalHeight,destSize,xPercent,yPercent,zoom){
@@ -146,46 +153,45 @@ function render(){
     const overlay=document.createElement('div');
     overlay.className='tile-overlay';
 
-    const upBtn=document.createElement('button');
-    upBtn.type='button';
-    upBtn.className='icon-btn';
-    upBtn.textContent='↑';
-    upBtn.title='上へ';
-    upBtn.disabled=index===0;
-    upBtn.setAttribute('aria-label',`${item.name}を上へ移動`);
-    upBtn.addEventListener('click',e=>{e.stopPropagation();moveItem(index,index-1);});
+    const menu=document.createElement('details');
+    menu.className='tile-menu';
+    menu.addEventListener('toggle',()=>{
+      card.classList.toggle('menu-open',menu.open);
+      if(menu.open)positionTileMenu(menu);
+    });
 
-    const downBtn=document.createElement('button');
-    downBtn.type='button';
-    downBtn.className='icon-btn';
-    downBtn.textContent='↓';
-    downBtn.title='下へ';
-    downBtn.disabled=index===items.length-1;
-    downBtn.setAttribute('aria-label',`${item.name}を下へ移動`);
-    downBtn.addEventListener('click',e=>{e.stopPropagation();moveItem(index,index+1);});
+    const menuTrigger=document.createElement('summary');
+    menuTrigger.className='icon-btn menu-trigger';
+    menuTrigger.textContent='⋯';
+    menuTrigger.setAttribute('aria-label',`${item.name}の操作`);
+    menu.append(menuTrigger);
 
-    const cropBtn=document.createElement('button');
-    cropBtn.type='button';
-    cropBtn.className='icon-btn'+(isCropOpen?' active':'');
-    cropBtn.textContent='✂';
-    cropBtn.title='トリミング調整';
-    cropBtn.setAttribute('aria-label',`${item.name}のトリミング調整`);
-    cropBtn.setAttribute('aria-pressed',String(isCropOpen));
-    cropBtn.addEventListener('click',e=>{
-      e.stopPropagation();
+    const menuItems=document.createElement('div');
+    menuItems.className='tile-menu-items';
+
+    const addMenuButton=(label,onClick,options={})=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='menu-item'+(options.className?' '+options.className:'');
+      button.textContent=label;
+      if(options.disabled)button.disabled=true;
+      button.addEventListener('click',e=>{
+        e.stopPropagation();
+        menu.open=false;
+        onClick();
+      });
+      menuItems.append(button);
+    };
+
+    addMenuButton('上へ',()=>moveItem(index,index-1),{disabled:index===0});
+    addMenuButton('下へ',()=>moveItem(index,index+1),{disabled:index===items.length-1});
+    addMenuButton(isCropOpen?'トリミング調整を閉じる':'トリミング調整',()=>{
       activeCropId=isCropOpen?null:item.id;
       render();
     });
-
-    const delBtn=document.createElement('button');
-    delBtn.type='button';
-    delBtn.className='icon-btn del';
-    delBtn.append(createTrashIcon());
-    delBtn.title='削除';
-    delBtn.setAttribute('aria-label',`${item.name}を削除`);
-    delBtn.addEventListener('click',e=>{e.stopPropagation();removeItem(index);});
-
-    overlay.append(upBtn,downBtn,cropBtn,delBtn);
+    addMenuButton('削除',()=>removeItem(index),{className:'danger'});
+    menu.append(menuItems);
+    overlay.append(menu);
 
     const media=document.createElement('img');
     media.className='tile-media';
@@ -198,8 +204,8 @@ function render(){
       applyTileMediaTransform(item,media,tile);
     });
 
-    tile.append(media,num,overlay);
-    card.append(tile);
+    tile.append(media,num);
+    card.append(tile,overlay);
 
     const cropPanel=document.createElement('div');
     cropPanel.className='crop-panel';
@@ -283,6 +289,7 @@ function render(){
 }
 
 window.addEventListener('resize',()=>{
+  document.querySelectorAll('.tile-menu[open]').forEach(positionTileMenu);
   if(!items.length)return;
   const tiles=layoutGrid.querySelectorAll('.tile');
   tiles.forEach((tile,i)=>{
@@ -375,6 +382,14 @@ $('closeModal').addEventListener('click',closeModal);
 $('cancelModal').addEventListener('click',closeModal);
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeModal();});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')document.querySelectorAll('.tile-menu[open]').forEach(menu=>{menu.open=false;});
+});
+document.addEventListener('pointerdown',e=>{
+  document.querySelectorAll('.tile-menu[open]').forEach(menu=>{
+    if(!menu.contains(e.target))menu.open=false;
+  });
+});
 
 $('savePng').addEventListener('click',()=>{
   const canvas=$('exportCanvas');
