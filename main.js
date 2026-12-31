@@ -122,7 +122,7 @@ function render(){
   const radius=clamp(Number($('radius').value)||0,0,100);
 
   layoutGrid.innerHTML='';
-  layoutGrid.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  layoutGrid.style.gridTemplateColumns='1fr';
   layoutGrid.style.gap=gap+'px';
   layoutGrid.style.background=$('bg').value;
   layoutGrid.style.padding=gap+'px';
@@ -136,9 +136,18 @@ function render(){
   }
 
   const mediaRefs=[];
+  const rows=[];
+  let activeCropPanel=null;
 
   items.forEach((item,index)=>{
     const isCropOpen=activeCropId===item.id;
+    const rowIndex=Math.floor(index/cols);
+    if(!rows[rowIndex]){
+      rows[rowIndex]=document.createElement('div');
+      rows[rowIndex].className='tile-row';
+      rows[rowIndex].style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+      rows[rowIndex].style.gap=gap+'px';
+    }
     const card=document.createElement('div');
     card.className='tile-card';
 
@@ -274,10 +283,16 @@ function render(){
     const syncSliders=()=>sliderUpdaters.forEach(fn=>fn());
     attachDragCrop(tile,item,syncSliders);
 
-    card.append(cropPanel);
-    layoutGrid.append(card);
+    if(isCropOpen)activeCropPanel=cropPanel;
+    rows[rowIndex].append(card);
     mediaRefs.push({item,media,tile});
   });
+
+  if(activeCropPanel){
+    const activeCropRow=Math.floor(items.findIndex(item=>item.id===activeCropId)/cols);
+    rows[activeCropRow].append(activeCropPanel);
+  }
+  rows.forEach(row=>layoutGrid.append(row));
 
   requestAnimationFrame(()=>{
     mediaRefs.forEach(({item,media,tile})=>applyTileMediaTransform(item,media,tile));

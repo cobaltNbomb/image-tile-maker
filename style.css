@@ -168,6 +168,12 @@ button:disabled {
   align-items: start;
 }
 
+.tile-row {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+}
+
 .tile-card {
   position: relative;
   min-width: 0;
@@ -306,6 +312,7 @@ button:disabled {
 }
 
 .crop-panel {
+  grid-column: 1 / -1;
   margin-top: 6px;
   padding: 9px 10px;
   background: #fff;
@@ -329,6 +336,7 @@ button:disabled {
 
 .crop-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 4px;
 }
 
@@ -504,22 +512,7 @@ button:disabled {
     font-size: 21px;
   }
 
-  .crop-header,
-  .crop-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .crop-header {
-    gap: 8px;
-  }
-
-  .crop-actions {
-    width: 100%;
-  }
-
   .crop-mini-btn {
-    width: 100%;
     min-height: 32px;
   }
 }
