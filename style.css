@@ -243,6 +243,10 @@ button:disabled {
   font-size: 22px;
   line-height: 1;
   opacity: .92;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
 .menu-trigger::-webkit-details-marker {
